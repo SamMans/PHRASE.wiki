@@ -31,4 +31,10 @@ The phase prediction pipeline receives the right and left IMU data streams throu
 
 <img width="467" height="424" alt="software layer_Layer 1" src="https://github.com/user-attachments/assets/ae05cd9f-8cb2-4170-b044-f811b578d884" />
 
+For remaining types, confusion frequently occurs outside the safe range. To ensure robustness, false positives in newly acquired windows—where the ANN's output may be insufficiently confident—are rejected. A prior Gaussian distribution is computed from temporally normalized segments, anchored by critical points. Type 1 anchors type 5; type 4 anchors types 2 and 6. Types 1 and 4 were chosen as anchors due to their minimal false positives, with validity confirmed by posterior probabilities exceeding a threshold. After temporal normalization, each segment is standardized using training set statistics. Principal component analysis (PCA) then projects the data onto a lower-dimensional orthogonal subspace retaining 99\% of the variance. The prior is derived from the probability density function of these reduced features:
 
+{P(\mathbf{x} \mid \mathcal{T}) = \frac{1}{\sqrt{(2\pi)^k |\mathbf{\Sigma}_\mathcal{T}|}} \exp\left( -\frac{1}{2} (\mathbf{x} - \boldsymbol{\mu}_\mathcal{T})^T \mathbf{\Sigma}_\mathcal{T}^{-1} (\mathbf{x} - \boldsymbol{\mu}_\mathcal{T}) \right)}
+
+{P(\mathbf{x} \mid \mathcal{F}) = \frac{1}{\sqrt{(2\pi)^k |\mathbf{\Sigma}_\mathcal{F}|}} \exp\left( -\frac{1}{2} (\mathbf{x} - \boldsymbol{\mu}_\mathcal{F})^T \mathbf{\Sigma}_\mathcal{F}^{-1} (\mathbf{x} - \boldsymbol{\mu}_\mathcal{F}) \right)}
+
+Here, $P(\mathbf{x} \mid \mathcal{T})$ and $P(\mathbf{x} \mid \mathcal{F})$ are the prior likelihoods given true and false transitions, respectively, $\boldsymbol{\mu_\mathcal{T}}$ and $\mathbf{\Sigma_\mathcal{T}}$ represent the mean and covariance of the Gaussian distribution for true PCA features, while $\boldsymbol{\mu_\mathcal{F}}$ and $\mathbf{\Sigma_\mathcal{F}}$ correspond to false critical points. $\mathbf{x}$ is the PCA-generated feature vector, and $k$ represents the dimensionality of $\mathbf{x}$.
