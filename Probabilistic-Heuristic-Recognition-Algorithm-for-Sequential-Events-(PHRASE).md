@@ -6,6 +6,13 @@ Robust gait phase recognition is essential for gait analysis, biomechanical moni
 # System Description
 Data acquisition is performed using two wearable IMUs attached to the mid-shanks of the user. The shank's distinctive angular velocity pattern enables reliable detection as suggested by biomechanical studies. Each IMU captures motion data through two accelerometer channels (forward and upward directions) and one gyroscope channel (about the rotational axis), which are later grouped into windows as illustrated in the figure below. Windows are queued, forming a signal that expands at a rate of $n$ samples per algorithm execution. Critical points in the growing signal are identified, which are grouped into feasible trajectories. A Bayesian framework fuses prior knowledge of biomechanical behavior with local pattern recognition to estimate the posterior of each trajectory. The highest probability score determines the current phase.
 
-<img width="1000" height="800" alt="project layout_Layer 1" src="https://github.com/user-attachments/assets/3d6c0cb1-2b4c-4f72-a059-1052280e7789" />
+<img width="500" height="400" alt="project layout_Layer 1" src="https://github.com/user-attachments/assets/3d6c0cb1-2b4c-4f72-a059-1052280e7789" />
+
+In the original work, the main unit for high-level processing on which the PHRASE code is deployed is a Jetson Xavier microcomputer, equipped with a WiFi dongle for remote desktop access and ROSserial-based communication (check: https://github.com/agnunez/espros). ROSserial encapsulates sensor messages and transmits them over WiFi. The protocol enables seamless integration of the low-level modules into the ROS ecosystem, allowing exchange of real-time sensor data as shown in the figure below.
+
+<img width="500" height="400" alt="physical layer_Layer 1" src="https://github.com/user-attachments/assets/c61317e8-8852-407c-b905-a1cc6e2eb31f" />
 
 
+Each IMU unit's data register is accessed via the Inter-Integrated Circuit (I2C) protocol using an ESP8266 microcontroller, powered by an onboard battery. Each packet consists of three 16-bit integers representing the x-axis accelerometer, z-axis accelerometer, and y-axis gyroscope readings. These readings are combined into a single 16-bit integer array and transmitted to the main processing unit over WiFi.  
+
+An auxiliary unit is employed for technical validation only (Section \ref{method test}). This unit consists of two force sensing resistors (FSRs) per foot, positioned at the toe and heel, to capture ground-truth gait events. Each FSR is connected to an ESP8266 microcontroller powered by onboard batteries. FSR readings are sent as digital Boolean messages (High: foot-ground contact, Low: no contact) to the main unit via ROSserial. \textcolor{blue}{The raw analog signals are converted to binary contact states using an adaptive thresholding algorithm with hysteresis to ensure robustness across different subjects and walking speeds.}
