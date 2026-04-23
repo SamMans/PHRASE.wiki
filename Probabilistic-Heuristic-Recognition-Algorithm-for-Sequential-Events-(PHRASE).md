@@ -72,4 +72,4 @@ Each IMU unit's data register is accessed via the Inter-Integrated Circuit (I2C)
 
 The phase prediction pipeline receives the right and left IMU data streams through two low-level IMU topics (see the figure below). Samples are published to these topics at a rate of 250 Hz. A dedicated node synchronizes the data stream, converting the original 16-bit digital sensor data into floating-point format. Synchronization is achieved by linearly interpolating the left IMU data to match the right IMU's feed rate. The sensory data are then published as a unified Float message topic. The Bayesian inference node subscribes to the synchronized topic to process incoming data and publish an 8-bit output phase prediction message.
 
-<img width="467" height="424" alt="software layer_Layer 1" src="https://github.com/user-attachments/assets/ae05cd9f-8cb2-4170-b044-f811b578d884" />
+<img width="267" height="224" alt="software layer_Layer 1" src="https://github.com/user-attachments/assets/ae05cd9f-8cb2-4170-b044-f811b578d884" />
