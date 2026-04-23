@@ -15,22 +15,6 @@ ANN hyperparameters are optimized via grid search, selecting a single hidden lay
 
 For anchor types 1 and 4, priors are derived from training set true positive rates (>99\%), as heuristics consistently identify these points. Similarly, types 3 and 7 exhibit high priors due to their uniquely identifiable negative gyroscope peaks, which rarely fall outside the allowable threshold; their priors are likewise based on true positive rates.
 
-# System Hardware for Online Experiments
-Data acquisition is performed using two wearable IMUs attached to the mid-shanks of the user. The shank's distinctive angular velocity pattern enables reliable detection as suggested by biomechanical studies. Each IMU captures motion data through two accelerometer channels (forward and upward directions) and one gyroscope channel (about the rotational axis), which are later grouped into windows as illustrated in the figure below. Windows are queued, forming a signal that expands at a rate of $n$ samples per algorithm execution. Critical points in the growing signal are identified, which are grouped into feasible trajectories. A Bayesian framework fuses prior knowledge of biomechanical behavior with local pattern recognition to estimate the posterior of each trajectory. The highest probability score determines the current phase.
-
-<img width="500" height="400" alt="project layout_Layer 1" src="https://github.com/user-attachments/assets/3d6c0cb1-2b4c-4f72-a059-1052280e7789" />
-
-In the original work, the main unit for high-level processing on which the PHRASE code is deployed is a Jetson Xavier microcomputer, equipped with a WiFi dongle for remote desktop access and ROSserial-based communication (check: https://github.com/agnunez/espros). ROSserial encapsulates sensor messages and transmits them over WiFi. The protocol enables seamless integration of the low-level modules into the ROS ecosystem, allowing exchange of real-time sensor data as shown in the figure below.
-
-<img width="500" height="400" alt="physical layer_Layer 1" src="https://github.com/user-attachments/assets/c61317e8-8852-407c-b905-a1cc6e2eb31f" />
-
-
-Each IMU unit's data register is accessed via the Inter-Integrated Circuit (I2C) protocol using an ESP8266 microcontroller, powered by an onboard battery. Each packet consists of three 16-bit integers representing the x-axis accelerometer, z-axis accelerometer, and y-axis gyroscope readings. These readings are combined into a single 16-bit integer array and transmitted to the main processing unit over WiFi.  
-
-The phase prediction pipeline receives the right and left IMU data streams through two low-level IMU topics (see the figure below). Samples are published to these topics at a rate of 250 Hz. A dedicated node synchronizes the data stream, converting the original 16-bit digital sensor data into floating-point format. Synchronization is achieved by linearly interpolating the left IMU data to match the right IMU's feed rate. The sensory data are then published as a unified Float message topic. The Bayesian inference node subscribes to the synchronized topic to process incoming data and publish an 8-bit output phase prediction message.
-
-<img width="467" height="424" alt="software layer_Layer 1" src="https://github.com/user-attachments/assets/ae05cd9f-8cb2-4170-b044-f811b578d884" />
-
 For remaining types, confusion frequently occurs outside the safe range. To ensure robustness, false positives in newly acquired windows—where the ANN's output may be insufficiently confident—are rejected. A prior Gaussian distribution is computed from temporally normalized segments, anchored by critical points. Type 1 anchors type 5; type 4 anchors types 2 and 6. Types 1 and 4 were chosen as anchors due to their minimal false positives, with validity confirmed by posterior probabilities exceeding a threshold. After temporal normalization, each segment is standardized using training set statistics. Principal component analysis (PCA) then projects the data onto a lower-dimensional orthogonal subspace retaining 99\% of the variance. The prior is derived from the probability density function of these reduced features:
 
 $$
@@ -72,3 +56,20 @@ where $B_b^{Type_b}$ is the probability of window $b$ belonging to a specific se
 
 
 The cumulative signal is reset after a new anchor is detected with trajectory probability above a threshold, to avoid memory overload.
+
+
+# System Hardware for Online Experiments
+Data acquisition is performed using two wearable IMUs attached to the mid-shanks of the user. The shank's distinctive angular velocity pattern enables reliable detection as suggested by biomechanical studies. Each IMU captures motion data through two accelerometer channels (forward and upward directions) and one gyroscope channel (about the rotational axis), which are later grouped into windows as illustrated in the figure below. Windows are queued, forming a signal that expands at a rate of $n$ samples per algorithm execution. Critical points in the growing signal are identified, which are grouped into feasible trajectories. A Bayesian framework fuses prior knowledge of biomechanical behavior with local pattern recognition to estimate the posterior of each trajectory. The highest probability score determines the current phase.
+
+<img width="500" height="400" alt="project layout_Layer 1" src="https://github.com/user-attachments/assets/3d6c0cb1-2b4c-4f72-a059-1052280e7789" />
+
+In the original work, the main unit for high-level processing on which the PHRASE code is deployed is a Jetson Xavier microcomputer, equipped with a WiFi dongle for remote desktop access and ROSserial-based communication (check: https://github.com/agnunez/espros). ROSserial encapsulates sensor messages and transmits them over WiFi. The protocol enables seamless integration of the low-level modules into the ROS ecosystem, allowing exchange of real-time sensor data as shown in the figure below.
+
+<img width="500" height="400" alt="physical layer_Layer 1" src="https://github.com/user-attachments/assets/c61317e8-8852-407c-b905-a1cc6e2eb31f" />
+
+
+Each IMU unit's data register is accessed via the Inter-Integrated Circuit (I2C) protocol using an ESP8266 microcontroller, powered by an onboard battery. Each packet consists of three 16-bit integers representing the x-axis accelerometer, z-axis accelerometer, and y-axis gyroscope readings. These readings are combined into a single 16-bit integer array and transmitted to the main processing unit over WiFi.  
+
+The phase prediction pipeline receives the right and left IMU data streams through two low-level IMU topics (see the figure below). Samples are published to these topics at a rate of 250 Hz. A dedicated node synchronizes the data stream, converting the original 16-bit digital sensor data into floating-point format. Synchronization is achieved by linearly interpolating the left IMU data to match the right IMU's feed rate. The sensory data are then published as a unified Float message topic. The Bayesian inference node subscribes to the synchronized topic to process incoming data and publish an 8-bit output phase prediction message.
+
+<img width="467" height="424" alt="software layer_Layer 1" src="https://github.com/user-attachments/assets/ae05cd9f-8cb2-4170-b044-f811b578d884" />
