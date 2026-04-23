@@ -3,7 +3,19 @@ Robust gait phase recognition is essential for gait analysis, biomechanical moni
 
 <img width="500" height="350" alt="Graphical Abstract" src="https://github.com/user-attachments/assets/c044b25e-4d3b-4d7d-b25a-f193bb2ddd27" />
 
-# System Description
+# Computational Method
+The synchronized IMU samples are segmented into windows of width \( n \), forming a cumulative signal by queuing past and new data. This signal is filtered using a fourth-order Butterworth low-pass filter with a 10 Hz cutoff to confine the frequency spectrum to gait dynamics and reduce noise. Seven types of critical points are identified heuristically from gyroscope channels (see figure below). The proposed method later refines heuristic points by retaining only those which split the gait into a highly probable trajectory of phase transitions. 
+
+<img width="500" height="200" alt="preheuristics_Layer 1" src="https://github.com/user-attachments/assets/2baad3ea-2359-4dd9-ac5a-1a3e3f6d8212" />
+
+
+Per run, time-domain features are extracted from the latest \( n \) samples including mean, median, standard deviation, minimum, maximum, initial value, final value, mean absolute value, and waveform length. An artificial neural network, with weights \( \mathbf{W} \), estimates the likelihood of the most recent window belonging to a specific segment based on these features.
+
+ANN hyperparameters are optimized via grid search, selecting a single hidden layer with 100 \( \tanh \)-activated neurons and a Softmax output layer. Training labels are one-hot encoded and cross-entropy loss is minimized over 250 epochs using line search optimization method.
+
+For anchor types 1 and 4, priors are derived from training set true positive rates (>99\%), as heuristics consistently identify these points. Similarly, types 3 and 7 exhibit high priors due to their uniquely identifiable negative gyroscope peaks, which rarely fall outside the allowable threshold; their priors are likewise based on true positive rates.
+
+# System Hardware for Online Experiments
 Data acquisition is performed using two wearable IMUs attached to the mid-shanks of the user. The shank's distinctive angular velocity pattern enables reliable detection as suggested by biomechanical studies. Each IMU captures motion data through two accelerometer channels (forward and upward directions) and one gyroscope channel (about the rotational axis), which are later grouped into windows as illustrated in the figure below. Windows are queued, forming a signal that expands at a rate of $n$ samples per algorithm execution. Critical points in the growing signal are identified, which are grouped into feasible trajectories. A Bayesian framework fuses prior knowledge of biomechanical behavior with local pattern recognition to estimate the posterior of each trajectory. The highest probability score determines the current phase.
 
 <img width="500" height="400" alt="project layout_Layer 1" src="https://github.com/user-attachments/assets/3d6c0cb1-2b4c-4f72-a059-1052280e7789" />
